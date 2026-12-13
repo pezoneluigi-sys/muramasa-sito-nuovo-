@@ -1,4 +1,4 @@
-# Il sito è un solo file HTML: Netlify lo pubblica così com'è, senza build.
+# Il sito arriva già costruito (build.py nella chat IT): Netlify lo pubblica così com'è, senza build.
 [build]
   publish = "."
   command = "echo 'Sito statico, nessuna build'"
@@ -11,3 +11,10 @@
   to = "https://script.google.com/macros/s/AKfycbw9WIAjBBs0nOKdW-X0u6SQEA7U7F5uNAhjnpPKp9OAHfnwgew9v7HVcHxpoXVabQnh/exec"
   status = 200
   force = true
+
+# Le immagini hanno nel nome un codice che cambia quando cambia l'immagine:
+# i telefoni possono tenerle in memoria a lungo e il sito si riapre più veloce.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

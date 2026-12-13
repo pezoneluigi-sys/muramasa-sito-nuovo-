@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /registro-ordini
+
+Sitemap: https://muramasasushi.netlify.app/sitemap.xml
