@@ -64,9 +64,10 @@ const CONFIG = {
   // Giorni con orari diversi dal solito (feste), uguali a Google. fasce: [] = chiuso.
   // soloPrenotati: true = quel giorno dal sito non si ordina, si ritira solo quello che è prenotato.
   orariSpeciali: [
-    { data: "2026-12-24", fasce: [["12:00", "18:30"]], soloPrenotati: true, nota: "solo ritiro dei vassoi prenotati" },
+    // nome e prenotaEntro: in alto sul sito compare «… vassoi su prenotazione», fino a quell'ora del giorno stesso.
+    { data: "2026-12-24", nome: "Vigilia", fasce: [["12:00", "18:30"]], soloPrenotati: true, prenotaEntro: "12:00", nota: "solo ritiro dei vassoi prenotati" },
     { data: "2026-12-25", fasce: [] },
-    { data: "2026-12-31", fasce: [["12:00", "18:30"]], soloPrenotati: true, nota: "solo ritiro dei vassoi prenotati" },
+    { data: "2026-12-31", nome: "Capodanno", fasce: [["12:00", "18:30"]], soloPrenotati: true, prenotaEntro: "12:00", nota: "solo ritiro dei vassoi prenotati" },
     { data: "2027-01-01", fasce: [["18:00", "23:30"]] }
   ],
 
@@ -291,6 +292,7 @@ const FRASI = {
   h1 { font-size: clamp(3.3rem, 15.5vw, 5.4rem); line-height: .98; }
   .lede { font-size: 1.125rem; margin: 14px 0 0; max-width: 30em; }
   .hero-consegna { margin: 8px 0 0; font-weight: 700; }
+  .hero-feste { margin: 6px 0 0; font-weight: 700; }
   .status { display: inline-flex; align-items: center; gap: 9px; margin: 16px 0 0; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--line); font-weight: 700; font-size: .9375rem; }
   .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
   .status.is-open .dot { background: var(--open); box-shadow: 0 0 0 3px rgba(62, 138, 58, .22); }
@@ -493,6 +495,7 @@ const FRASI = {
       <h1 id="titolo">Il sushi<br>che punge.</h1>
       <p class="lede">Sushi artigianale da asporto a Parete. Pesce sfilettato da noi, rollato al momento.</p>
       <p class="hero-consegna" id="hero-consegna">Consegna a casa venerdì, sabato e domenica.</p>
+      <p class="hero-feste" id="hero-feste" hidden></p>
       <p class="status" id="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="status-text">Via Salvo D'Acquisto 21, Parete</span></p>
       <div class="hero-cta">
         <a class="btn btn--rope" href="#menu">Ordina ora</a>
@@ -887,6 +890,23 @@ const FRASI = {
     $("status-text").textContent = s.text;
   }
 
+  // Feste su prenotazione (es. Vigilia e Capodanno): la riga resta finché si può ancora prenotare.
+  // Solo per chi apre il sito: build.py non la scrive nella pagina, perché dopo le feste sarebbe vecchia.
+  function renderFeste() {
+    const now = romeNow(), oggi = iso(now), min = now.getHours() * 60 + now.getMinutes(), el = $("hero-feste");
+    const f = (CONFIG.orariSpeciali || []).filter(s => s.soloPrenotati && s.nome && s.prenotaEntro &&
+      (s.data > oggi || (s.data === oggi && min < toMin(s.prenotaEntro))));
+    if (!f.length) { el.hidden = true; el.innerHTML = ""; return; }
+    const ora = f[0].prenotaEntro.replace(/:00$/, "");
+    const giorni = f.map(s => dataDa(s.data).toLocaleDateString("it-IT", { day: "numeric", month: "long" }));
+    const quando = f.length > 1 ? "entro le " + ora + " del giorno stesso" : "entro le " + ora + " del " + giorni[0];
+    const msg = ["*PRENOTAZIONE VASSOIO* 🍣", "", "👤 *Nome:* ", "📅 *Giorno:* " + giorni.join(" o "), "👥 *Persone:* ", "💶 *Budget:* ",
+      "🕒 *Ritiro (" + f[0].fasce.map(r => r[0] + "–" + r[1]).join(", ") + "):* "].join("\n");
+    el.innerHTML = esc(elenco(f.map(s => s.nome))) + ": vassoi su prenotazione. " +
+      '<a href="' + esc(waLink(msg)) + '" target="_blank" rel="noopener">Scrivici su WhatsApp</a> ' + esc(quando) + ".";
+    el.hidden = false;
+  }
+
   /* ---------- Aggiornamenti del carrello ---------- */
   function refreshQty(id) {
     document.querySelectorAll('[data-qty-for="' + id + '"]').forEach(el => { el.innerHTML = qtyHTML(CATALOGO.get(id)); });
@@ -1269,9 +1289,10 @@ const FRASI = {
   renderStatic();
   renderMenu();
   renderStatus();
+  renderFeste();
   refreshDock();
   scrollSpy();
-  setInterval(renderStatus, 60000);
+  setInterval(() => { renderStatus(); renderFeste(); }, 60000);
   timers.hero = setTimeout(() => $("hero-bubble").classList.remove("show"), 6000);
 })();
 </script>
